@@ -1,0 +1,21 @@
+{
+  "storageKey": "biotechnick.theme",
+  "prefix": "--c-",
+  "defaults": { "light": "lab-coat", "dark": "bass-lab" },
+  "themes": [
+    { "id": "bass-lab", "label": "Bass Lab", "mode": "dark", "paper": "#07110f", "ink": "#dff7ef", "mark": "#19f5c1", "note": "The laboratory with the lights off, reagent green" },
+    { "id": "blacklight", "label": "Blacklight", "mode": "dark", "paper": "#0d0718", "ink": "#efe6ff", "mark": "#b6ff3c", "note": "UV tubes and a lime wristband" },
+    { "id": "laser", "label": "Laser", "mode": "dark", "paper": "#050d0a", "ink": "#dcffe9", "mark": "#00ff85", "note": "Green beams through the haze" },
+    { "id": "redline", "label": "Redline", "mode": "dark", "paper": "#170707", "ink": "#ffe6e0", "mark": "#ff5a36", "note": "Meters in the red, riddim hours" },
+    { "id": "ultraviolet", "label": "Ultraviolet", "mode": "dark", "paper": "#130a2a", "ink": "#ece4ff", "mark": "#c77dff", "note": "Deep purple, future bass" },
+    { "id": "neon-rose", "label": "Neon Rose", "mode": "dark", "paper": "#16060f", "ink": "#ffe3f0", "mark": "#ff4fa3", "note": "Pink tube sign over the bar" },
+    { "id": "deep-sea", "label": "Deep Sea", "mode": "dark", "paper": "#04182b", "ink": "#e0f1ff", "mark": "#3fd0ff", "note": "Sub bass, dolphin approved" },
+    { "id": "acid", "label": "Acid", "mode": "dark", "paper": "#101400", "ink": "#f4ffd0", "mark": "#f5ff00", "note": "A yellow smiley on black" },
+    { "id": "warehouse", "label": "Warehouse", "mode": "dark", "paper": "#121212", "ink": "#ededed", "mark": "#ffffff", "note": "Concrete, one white strobe" },
+    { "id": "afterglow", "label": "Afterglow", "mode": "dark", "paper": "#1a0f05", "ink": "#ffeeda", "mark": "#ffb000", "note": "Amber stage wash, last track of the night" },
+    { "id": "lab-coat", "label": "Lab Coat", "mode": "light", "paper": "#f3f6f4", "ink": "#0f1f1a", "mark": "#25e6a5", "note": "The laboratory with the lights on" },
+    { "id": "daybreak", "label": "Daybreak", "mode": "light", "paper": "#fff6ea", "ink": "#2a1608", "mark": "#ff9e3d", "note": "The sunrise set" },
+    { "id": "hologram", "label": "Hologram", "mode": "light", "paper": "#f2f0ff", "ink": "#1a1340", "mark": "#7df9ff", "note": "Iridescent foil, cyan flash" },
+    { "id": "foam-party", "label": "Foam Party", "mode": "light", "paper": "#eafaff", "ink": "#082432", "mark": "#ff7ad9", "note": "Bubbles and a pink inflatable" }
+  ]
+}

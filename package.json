@@ -1,0 +1,12 @@
+{
+  "name": "biotechnick",
+  "private": true,
+  "type": "module",
+  "description": "A fan-made listening room for BIOTECHNICK. Static, no dependencies.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tools/build.test.mjs",
+    "preview": "node tools/build.mjs && python3 -m http.server 8931 --bind 127.0.0.1 --directory dist"
+  },
+  "engines": { "node": ">=22" }
+}

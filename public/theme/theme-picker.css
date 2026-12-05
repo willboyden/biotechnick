@@ -1,0 +1,134 @@
+/*
+ * theme-picker.css: the look of <theme-picker>. Every colour is a theme
+ * variable, so the picker wears whatever theme is on. Restyle freely; keep the
+ * 44px targets and the focus outlines.
+ */
+theme-picker {
+  position: relative;
+  display: inline-block;
+  font: inherit;
+}
+.tp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+.tp-button:hover {
+  background: var(--c-mark);
+  color: var(--c-mark-ink);
+  border-color: var(--c-mark-ink);
+}
+.tp-button:focus-visible,
+.tp-option input:focus-visible + .tp-swatch {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+/* A swatch: the paper, with a band of the highlighter and an ink edge. */
+.tp-swatch {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--tp-ink, var(--c-text));
+  background: linear-gradient(to bottom, var(--tp-paper, var(--c-bg)) 62%, var(--tp-mark, var(--c-mark)) 62%);
+}
+.tp-swatch-device {
+  background: linear-gradient(to bottom, transparent 62%, var(--c-mark) 62%),
+    linear-gradient(to right, #ffffff 50%, #16161a 50%);
+}
+.tp-panel {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: min(26rem, calc(100vw - 2rem));
+  max-height: min(70vh, 34rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--c-rule);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.tp-panel[hidden] {
+  display: none;
+}
+.tp-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tp-legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.tp-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--c-border);
+}
+.tp-group-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--c-text-subtle);
+}
+.tp-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.tp-option:hover {
+  background: var(--c-mark);
+  color: var(--c-mark-ink);
+}
+/* The radio itself is visually replaced by its swatch but stays focusable. */
+.tp-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tp-option:has(input:checked) {
+  border-color: var(--c-rule);
+  box-shadow: inset 0 -3px 0 var(--c-mark);
+  font-weight: 600;
+}
+.tp-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 30rem) {
+  .tp-columns {
+    gap: 0 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-button,
+  .tp-option {
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+}

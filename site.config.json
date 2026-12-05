@@ -1,0 +1,131 @@
+{
+  "site": {
+    "url": "https://willboyden.github.io/biotechnick/",
+    "title": "BIOTECHNICK: Laboratory of Bass",
+    "description": "A fan-built listening room for BIOTECHNICK: riddim, dubstep and future bass from twelve years in the Laboratory of Bass, streamed straight from SoundCloud.",
+    "madeBy": "Will",
+    "firstVisitTheme": "bass-lab"
+  },
+  "artist": {
+    "name": "BIOTECHNICK",
+    "tagline": "// 12 YEARS OF LABORATORY OF BASS //",
+    "soundcloud": "https://soundcloud.com/biotechnick_sc",
+    "avatar": "avatar",
+    "stats": [
+      {
+        "value": "12",
+        "label": "years in the lab"
+      },
+      {
+        "value": "7",
+        "label": "specimens on tap"
+      },
+      {
+        "value": "1,889",
+        "label": "people following the experiment"
+      }
+    ]
+  },
+  "sections": {
+    "tracks": true,
+    "boost": true,
+    "tune": true
+  },
+  "tracks": [
+    {
+      "slug": "we-are-doomed",
+      "title": "DOOMED",
+      "badge": "Free DL",
+      "genre": "Riddim",
+      "year": 2026,
+      "image": "doomed",
+      "quote": "DON'T GET TECHNICKAL WITH ME",
+      "bpm": 150,
+      "length": "3:26",
+      "download": "https://mega.nz/file/PzhQhCQQ#X4eeC8GeZSH7u5DrUDgH7XlCNDdL_Eik-GLAd2VYcqA"
+    },
+    {
+      "slug": "newting",
+      "title": "NEW TING",
+      "genre": "Riddim",
+      "year": 2026,
+      "image": "new-ting",
+      "quote": "yo. this is new. or is it?",
+      "bpm": 150,
+      "length": "2:37"
+    },
+    {
+      "slug": "boi",
+      "title": "BOI",
+      "genre": "Riddim",
+      "year": 2026,
+      "image": "boi",
+      "quote": "",
+      "bpm": 150,
+      "length": "2:38",
+      "download": "https://www.mediafire.com/file/r7leu4tehx5dmfs/BIOTECHNICK+-+BOI.wav/file"
+    },
+    {
+      "slug": "f-ck-em-up",
+      "title": "F*CK EM UP",
+      "genre": "Riddim",
+      "year": 2026,
+      "image": "f-ck-em-up",
+      "quote": "I AM NOT PLAYING AROUND",
+      "bpm": 150,
+      "length": "2:38",
+      "download": "soundcloud"
+    },
+    {
+      "slug": "dementium",
+      "title": "DEMEИTIUM",
+      "genre": "Distortstep",
+      "year": 2023,
+      "image": "dementium",
+      "quote": "what even is this?",
+      "bpm": 140,
+      "length": "2:52",
+      "download": "soundcloud"
+    },
+    {
+      "slug": "biotechnick-save-me",
+      "title": "SAVE ME",
+      "genre": "Future Bass",
+      "year": 2023,
+      "image": "save-me",
+      "quote": "save me 💜",
+      "bpm": 150,
+      "length": "2:07",
+      "download": "soundcloud"
+    },
+    {
+      "slug": "trash",
+      "title": "TRASH",
+      "genre": "Dubstep",
+      "year": 2022,
+      "image": "trash",
+      "quote": "🗑️",
+      "bpm": 140,
+      "length": "3:25",
+      "download": "soundcloud"
+    }
+  ],
+  "boost": {
+    "heading": "Emergency drop",
+    "intro": "Rough day? Break glass, press button. Lab-certified facts only.",
+    "button": "Hit the drop",
+    "messages": [
+      "Twelve years in the lab. Bad days don't last that long. You do.",
+      "Somebody out there is making the stank face to one of your drops right now.",
+      "You named a genre \"Distortstep\" and then actually made it. Legend behaviour.",
+      "1,889 people pressed follow on purpose. Nobody does that by accident.",
+      "A bad day is just the build-up. You of all people know what comes after the build-up.",
+      "\"I AM NOT PLAYING AROUND\" is your own caption. Take your own advice.",
+      "The lab stays open. The experiment is working. Keep the goggles on.",
+      "Seven specimens on tap and every one of them slaps. That is not luck.",
+      "Today is one bar. The track is a lot longer than one bar.",
+      "Your friends are proud of you, and one of them built a whole website to say so."
+    ],
+    "note": "Built by a friend who has your tracks on repeat. Bad days pass; the catalogue stays. Turn it up."
+  }
+}

@@ -4,7 +4,7 @@
  *  - player: SoundCloud's own widget, loaded only after the first press of play.
  *  - visualizer: a canvas behind the hero that moves to the track's tempo. A cross-origin
  *    player gives no audio samples, so the motion is generated from tempo and play position.
- *  - light show: a second canvas with ten patterns (four in 3D) and an Auto mode.
+ *  - light show: a second canvas with ten patterns (four in 3D) and two Auto modes.
  *  - preferences: visualizer, energy, card layout and light show, kept in localStorage on this device.
  */
 (() => {
@@ -26,7 +26,7 @@
 
   // ---------- preferences ----------
   const PREFS_KEY = 'biotechnick.prefs';
-  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['auto', 'lasers', 'tunnel', 'kaleido', 'liquid', 'sunburst', 'spiral', 'terrain', 'cubes', 'globe', 'warp'], sym: ['auto', '4', '6', '8', '12'], trails: ['on', 'off'] };
+  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['auto', 'auto3d', 'lasers', 'tunnel', 'kaleido', 'liquid', 'sunburst', 'spiral', 'terrain', 'cubes', 'globe', 'warp'], sym: ['auto', '4', '6', '8', '12'], trails: ['on', 'off'] };
   const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: 'auto', sym: 'auto', trails: 'on' };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
@@ -372,6 +372,12 @@
     }
     const tone = (i) => colors.list[((i % 4) + 4) % 4];
 
+    // Every pattern sets its opacity through alpha(), so two can be mixed while Auto changes over.
+    let gain = 1;
+    const alpha = (v) => {
+      ctx.globalAlpha = v * gain;
+    };
+
     const patterns = {
       // Beams fanning down from the rig, sweeping with the phrase.
       lasers(c) {
@@ -385,13 +391,13 @@
             const half = 0.012 + 0.03 * c.k * c.level;
             const ox = rx * w;
             ctx.fillStyle = tone(i + ri + c.seed);
-            ctx.globalAlpha = 0.16 + 0.3 * c.k * c.level;
+            alpha(0.16 + 0.3 * c.k * c.level);
             ctx.beginPath();
             ctx.moveTo(ox, -4);
             ctx.lineTo(ox + Math.cos(a - half) * reach, Math.sin(a - half) * reach);
             ctx.lineTo(ox + Math.cos(a + half) * reach, Math.sin(a + half) * reach);
             ctx.fill();
-            ctx.globalAlpha = 0.85;
+            alpha(0.85);
             ctx.strokeStyle = tone(i + ri + c.seed);
             ctx.lineWidth = 1.5;
             ctx.beginPath();
@@ -409,7 +415,7 @@
           const p = (j / rings + c.t * 0.22 * (0.5 + c.level)) % 1;
           const r = R * p * p + 4;
           const rot = c.t * 0.3 * c.dir + p * 1.6 * c.dir + c.phrase * 0.4;
-          ctx.globalAlpha = Math.min(1, 0.15 + p);
+          alpha(Math.min(1, 0.15 + p));
           ctx.strokeStyle = tone(j + c.seed);
           ctx.lineWidth = 1 + 7 * p * (0.4 + 0.6 * c.k);
           ctx.beginPath();
@@ -430,7 +436,7 @@
         for (let s = 0; s < c.n; s++) {
           for (const mirror of [1, -1]) {
             const base = (s / c.n) * Math.PI * 2 + c.t * 0.15 * c.dir;
-            ctx.globalAlpha = 0.8;
+            alpha(0.8);
             ctx.strokeStyle = tone(s + (mirror > 0 ? 0 : 1) + c.seed);
             ctx.beginPath();
             for (let i = 0; i <= 40; i++) {
@@ -462,7 +468,7 @@
             fill.addColorStop(0, col);
             fill.addColorStop(1, `${col}00`);
           }
-          ctx.globalAlpha = dark ? 0.26 : 0.5; // added light blows out to white faster than ink builds up
+          alpha(dark ? 0.26 : 0.5); // added light blows out to white faster than ink builds up
           ctx.fillStyle = fill;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -479,7 +485,7 @@
           const a = (i / count) * Math.PI * 2 + c.t * 0.1 * c.dir;
           const v = 0.5 + 0.5 * Math.sin(i * (c.n / 2) * 0.52 + c.t * 2.1 * c.dir) * Math.sin(i * 0.37 + c.t * 0.9 + c.seed);
           const r1 = r0 + len * (0.08 + v * (0.35 + 0.65 * c.k) * Math.min(1, c.level));
-          ctx.globalAlpha = 0.45 + 0.4 * v;
+          alpha(0.45 + 0.4 * v);
           ctx.strokeStyle = tone(Math.floor((i * 4) / count) + c.seed + c.phrase);
           ctx.beginPath();
           ctx.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0);
@@ -495,7 +501,7 @@
           for (let i = 0; i < 26; i++) {
             const u = (i / 26 + c.t * 0.08 * (0.5 + c.level)) % 1;
             const a = (arm / c.n) * Math.PI * 2 + u * 5 * c.dir + c.t * 0.25 * c.dir + c.phrase;
-            ctx.globalAlpha = 0.25 + 0.6 * u;
+            alpha(0.25 + 0.6 * u);
             ctx.beginPath();
             ctx.arc(w / 2 + Math.cos(a) * R * u, h / 2 + Math.sin(a) * R * u, 1 + u * (4 + 7 * c.k * c.level), 0, Math.PI * 2);
             ctx.fill();
@@ -513,7 +519,7 @@
         for (let j = rows; j >= 0; j--) {
           const z = 0.35 + (j + 1 - frac) * 0.3;
           const world = j + Math.floor(off);
-          ctx.globalAlpha = Math.max(0, Math.min(1, 1.1 - z / 5.2));
+          alpha(Math.max(0, Math.min(1, 1.1 - z / 5.2)));
           ctx.strokeStyle = tone(Math.floor(world / 2) + c.seed);
           ctx.lineWidth = Math.max(1, 2.4 / z);
           ctx.beginPath();
@@ -538,7 +544,7 @@
           for (let v = 0; v < 8; v++) pts.push(spin(v & 1 ? size : -size, v & 2 ? size : -size, v & 4 ? size : -size, c.t * (0.35 + q * 0.06) * c.dir + q * 0.5 + c.phrase * 0.3, c.t * 0.23 + q * 0.3));
           ctx.strokeStyle = tone(q + c.seed);
           ctx.lineWidth = 1.5 + 2 * c.k;
-          ctx.globalAlpha = 0.9;
+          alpha(0.9);
           ctx.beginPath();
           for (let a = 0; a < 8; a++) {
             for (const bit of [1, 2, 4]) {
@@ -561,7 +567,7 @@
           const lat = (j / rings - 0.5) * Math.PI;
           const swell = 1 + 0.16 * Math.sin(lat * 3 + c.t * 2 * c.dir) * (0.3 + c.k * c.level);
           ctx.strokeStyle = tone(j + c.seed);
-          ctx.globalAlpha = 0.85;
+          alpha(0.85);
           ctx.beginPath();
           for (let i = 0; i <= 36; i++) {
             const lon = (i / 36) * Math.PI * 2;
@@ -584,7 +590,7 @@
           const z2 = Math.min(1, z + 0.03 + 0.08 * c.k * c.level);
           const r1 = (R * lane * 0.22) / z;
           const r2 = (R * lane * 0.22) / z2;
-          ctx.globalAlpha = Math.min(1, 1.15 - z);
+          alpha(Math.min(1, 1.15 - z));
           ctx.strokeStyle = tone(i + c.seed);
           ctx.lineWidth = Math.min(4, 0.6 / z);
           ctx.beginPath();
@@ -606,19 +612,23 @@
     }
 
     // Auto: with nothing to listen to, the show reads the track's clock. A new pattern every
-    // eight bars, in an order of the track's own, and a symmetry that climbs through each one.
+    // eight bars, in an order of the track's own, cross-faded over the last bar, and a symmetry
+    // that climbs through each one. "Auto 3D" does the same with the 3D patterns only.
     const ORDER = Object.keys(patterns);
+    const ORDER3D = ['terrain', 'globe', 'cubes', 'warp'];
     const SYMS = [4, 6, 8, 12];
-    const NAMES = { kaleido: 'Kaleido' };
     const nowLabel = $('synth-now');
     let shown = '';
     function pick(beats, seed) {
+      const auto = prefs.synth === 'auto' || prefs.synth === 'auto3d';
+      const at = (section) => (prefs.synth === 'auto3d' ? ORDER3D[(section + seed) % 4] : ORDER[(section * (seed % 2 ? 3 : 7) + seed * 3) % ORDER.length]);
       const section = Math.floor(beats / 16);
-      const name = prefs.synth === 'auto' ? ORDER[(section * (seed % 2 ? 3 : 7) + seed * 3) % ORDER.length] : prefs.synth;
+      const name = auto ? at(section) : prefs.synth;
+      const u = Math.max(0, (beats % 16) - 14) / 2; // the last bar of the eight
       const n = prefs.sym === 'auto' ? SYMS[Math.floor((beats % 16) / 4)] : Number(prefs.sym);
-      const text = prefs.synth === 'auto' || prefs.sym === 'auto' ? `Auto: ${NAMES[name] || name[0].toUpperCase() + name.slice(1)} × ${n}` : '';
+      const text = auto || prefs.sym === 'auto' ? `${prefs.synth === 'auto3d' ? 'Auto 3D' : 'Auto'}: ${name[0].toUpperCase() + name.slice(1)} × ${n}` : '';
       if (nowLabel && text !== shown) nowLabel.textContent = shown = text;
-      return { name, n };
+      return { name, n, next: auto ? at(section + 1) : name, mix: auto ? u * u * (3 - 2 * u) : 0 };
     }
 
     function frame(now) {
@@ -638,8 +648,15 @@
       ctx.fillRect(0, 0, w, h);
       // Light adds up on a dark stage; on a light one, ink does.
       ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply';
-      const { name, n } = pick(beats, seed);
-      patterns[name]({ t: reduceMotion.matches ? 2.4 : t, k: state.playing ? kick : kick * 0.3, level, n, seed, dir: seed % 2 ? 1 : -1, phrase: Math.floor(beats / 8) });
+      const { name, n, next, mix } = pick(beats, seed);
+      const c = { t: reduceMotion.matches ? 2.4 : t, k: state.playing ? kick : kick * 0.3, level, n, seed, dir: seed % 2 ? 1 : -1, phrase: Math.floor(beats / 8) };
+      gain = 1 - mix;
+      patterns[name](c);
+      if (mix > 0 && next !== name) {
+        gain = mix;
+        patterns[next](c);
+      }
+      gain = 1;
       ctx.globalAlpha = 1;
       if (!reduceMotion.matches) schedule();
     }

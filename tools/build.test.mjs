@@ -61,3 +61,12 @@ test('one h1, and every section the config switches on is there', () => {
   assert.equal(html.match(/<h1/g).length, 1);
   for (const [id, on] of Object.entries(cfg.sections)) assert.equal(html.includes(`<section id="${id}"`), on, id);
 });
+
+test('photos: no section without them, one figure each with them, and alt text is required', () => {
+  assert.equal(html.includes('id="photos"'), Boolean(cfg.photos?.length));
+  const withPhotos = { ...cfg, photos: [{ image: 'avatar', alt: 'BIOTECHNICK in goggles', caption: 'In the lab' }] };
+  const out = render(validate(withPhotos), { light: '#fff', dark: '#000' });
+  assert.equal(out.match(/<figure>/g).length, 1);
+  assert.ok(out.includes('alt="BIOTECHNICK in goggles"') && out.includes('<a href="#photos">'));
+  assert.throws(() => validate({ ...cfg, photos: [{ image: 'avatar' }] }), /alt/);
+});

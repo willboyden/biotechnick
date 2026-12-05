@@ -1014,3 +1014,41 @@ html.is-playing .stage-actions .when-playing {
   font-variant-numeric: tabular-nums;
   color: var(--c-text-muted);
 }
+
+/* Field photos: the same grid as the tracks */
+.photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 0.9rem;
+}
+.photos figure {
+  margin: 0;
+}
+.photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid var(--c-border-strong);
+  background: var(--c-bg-sunken);
+  clip-path: var(--cut);
+}
+.photos figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--c-text-muted);
+}
+@media (min-width: 640px) {
+  .photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .photos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

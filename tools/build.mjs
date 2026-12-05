@@ -28,6 +28,9 @@ export function validate(cfg) {
     need(t.download === undefined || t.download === 'soundcloud' || /^https:\/\//.test(t.download) || /^[a-z0-9][a-z0-9./-]*$/i.test(t.download), `track "${t.slug}": download must be "soundcloud", an https link, or a file path in public/`);
     need(/^[a-z0-9-]+$/.test(t.image ?? ''), `track "${t.slug}" needs image (a file name in public/img without -400.webp)`);
   }
+  for (const ph of cfg.photos ?? []) {
+    need(/^[a-z0-9-]+$/.test(ph.image ?? '') && ph.alt, 'every photo needs image (a file name in public/img without -400.webp) and alt (what the photo shows)');
+  }
   need(Array.isArray(cfg.boost?.messages) && cfg.boost.messages.length >= 2, 'boost.messages needs at least two messages');
   return cfg;
 }
@@ -76,6 +79,7 @@ function trackCard(t, artist, i) {
 
 export function render(cfg, themeColor) {
   const { site, artist, tracks, boost, sections } = cfg;
+  const photos = sections.photos === false ? [] : (cfg.photos ?? []);
   const first = tracks[0];
   const stats = (artist.stats ?? [])
     .map((s) => `<div class="stat"><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`)
@@ -120,6 +124,7 @@ export function render(cfg, themeColor) {
         ${sections.boost ? '<a href="#boost">Boost</a>' : ''}
         ${sections.tune ? '<a href="#tune">Tune</a>' : ''}
         ${sections.lights ? '<a href="#lights">Lights</a>' : ''}
+        ${photos.length ? '<a href="#photos">Photos</a>' : ''}
       </nav>
       <theme-picker></theme-picker>
     </header>
@@ -205,7 +210,7 @@ ${
     ? `
       <section id="lights" aria-labelledby="lights-h">
         <h2 id="lights-h"><span class="h-no">04</span> Light show</h2>
-        <p class="lede">A visual synth wired to the player. It takes its colours from your lighting rig and its pulse from the track's tempo. On Auto it changes pattern every eight bars, in a different order for every track, and builds the symmetry up through each one. Press play and watch.</p>
+        <p class="lede">A visual synth wired to the player. It takes its colours from your lighting rig and its pulse from the track's tempo. On Auto it fades to a new pattern every eight bars, in a different order for every track, and builds the symmetry up through each one. Auto 3D does the same with the 3D patterns only. Press play and watch.</p>
         <div class="stage" id="stage">
           <canvas id="synth" width="960" height="540" role="img" aria-label="An abstract light show that moves in time with the music"></canvas>
         </div>
@@ -218,7 +223,7 @@ ${
           <fieldset>
             <legend>Pattern</legend>
             <div class="chips">${radio('synth', 'auto', 'Auto', true)}${radio('synth', 'lasers', 'Lasers', false)}${radio('synth', 'tunnel', 'Tunnel', false)}${radio('synth', 'kaleido', 'Kaleido', false)}${radio('synth', 'liquid', 'Liquid', false)}${radio('synth', 'sunburst', 'Sunburst', false)}${radio('synth', 'spiral', 'Spiral', false)}</div>
-            <div class="chips chips-more" role="group" aria-label="3D patterns"><span class="chips-tag" aria-hidden="true">3D</span>${radio('synth', 'terrain', 'Terrain', false)}${radio('synth', 'cubes', 'Cubes', false)}${radio('synth', 'globe', 'Globe', false)}${radio('synth', 'warp', 'Warp', false)}</div>
+            <div class="chips chips-more" role="group" aria-label="3D patterns"><span class="chips-tag" aria-hidden="true">3D</span>${radio('synth', 'auto3d', 'Auto 3D', false)}${radio('synth', 'terrain', 'Terrain', false)}${radio('synth', 'cubes', 'Cubes', false)}${radio('synth', 'globe', 'Globe', false)}${radio('synth', 'warp', 'Warp', false)}</div>
           </fieldset>
           <fieldset>
             <legend>Symmetry</legend>
@@ -230,6 +235,18 @@ ${
           </fieldset>
         </div>
         <p class="fine">Energy (above) drives this too. With reduced motion switched on in your device, it holds still.</p>
+      </section>`
+    : ''
+}
+${
+  photos.length
+    ? `
+      <section id="photos" aria-labelledby="photos-h">
+        <h2 id="photos-h"><span class="h-no">05</span> Field photos</h2>
+        <p class="lede">The scientist outside the lab.</p>
+        <ul class="photos">
+          ${photos.map((ph) => `<li><figure>${picture(ph.image, ph.alt, '(min-width: 1000px) 16rem, (min-width: 640px) 30vw, 46vw', false)}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ''}</figure></li>`).join('\n          ')}
+        </ul>
       </section>`
     : ''
 }

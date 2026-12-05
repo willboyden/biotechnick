@@ -11,8 +11,9 @@ built by a friend. Live at <https://willboyden.github.io/biotechnick/>.
 - **A light show**: a visual synth under "Tune the room" with ten patterns: six flat ones
   (lasers, tunnel, kaleido, liquid, sunburst, spiral) and four drawn in 3D (terrain, cubes,
   globe, warp), plus a symmetry setting and trails. It wears the chosen theme's colours and moves
-  to the playing track's tempo. On **Auto** (the default) it changes pattern every eight bars, in
-  an order of each track's own, and steps the symmetry up through each pattern. It follows the
+  to the playing track's tempo. On **Auto** (the default) it fades to a new pattern every eight
+  bars, in an order of each track's own, and steps the symmetry up through each pattern; **Auto
+  3D** does the same with the 3D patterns only. It follows the
   track's clock, not its sound: SoundCloud's player does not let a page read the audio.
 - **Phone first**, no trackers, no cookies, no dependencies, a strict Content-Security-Policy.
 
@@ -26,6 +27,7 @@ site redeploys itself.
 | Tracks: add, remove, reorder, captions, tempo, download link | `tracks` in `site.config.json` |
 | The pep talks behind "Hit the drop", and the note under it | `boost` in `site.config.json` |
 | Tagline, the three numbers, the SoundCloud address | `artist` in `site.config.json` |
+| Photos: add a "Field photos" section | `photos` in `site.config.json`: `[{ "image": "name", "alt": "what it shows", "caption": "optional" }]`, with square WebP files `public/img/<name>-200.webp` and `-400.webp`. No entries, no section. Only photos he is happy to have public |
 | Switch a whole section off | `sections` in `site.config.json` |
 | The theme a first-time visitor sees | `site.firstVisitTheme` in `site.config.json` |
 | Add or recolour a theme | `themes.json` (three colours each: `paper`, `ink`, `mark`), then rebuild the theme files (below) |

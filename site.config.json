@@ -29,7 +29,8 @@
   "sections": {
     "tracks": true,
     "boost": true,
-    "tune": true
+    "tune": true,
+    "lights": true
   },
   "tracks": [
     {

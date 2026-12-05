@@ -25,8 +25,8 @@
 
   // ---------- preferences ----------
   const PREFS_KEY = 'biotechnick.prefs';
-  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'] };
-  const prefs = { viz: 'bars', energy: 'club', cards: 'grid' };
+  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['lasers', 'tunnel', 'kaleido', 'liquid'], sym: ['4', '6', '8', '12'], trails: ['on', 'off'] };
+  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: 'lasers', sym: '6', trails: 'on' };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     for (const k of Object.keys(PREF_VALUES)) if (PREF_VALUES[k].includes(saved[k])) prefs[k] = saved[k];
@@ -52,7 +52,7 @@
       /* not saved; still applied for this visit */
     }
     applyPrefs();
-    viz.kick();
+    kickAll();
   });
 
   // ---------- state ----------
@@ -76,7 +76,7 @@
       $('scope-label').textContent = state.playing ? `Signal: ${cur.title} at ${cur.bpm} BPM` : `Signal: ${cur.title}, paused`;
     }
     if (!state.playing) root.style.setProperty('--beat', '0');
-    viz.kick();
+    kickAll();
   }
 
   // ---------- player (SoundCloud widget, loaded on demand) ----------
@@ -168,22 +168,52 @@
         el.classList.add(cls);
       }
       state.burst = 1;
-      viz.kick();
+      kickAll();
     });
+  }
+
+  // ---------- tempo clock, shared by the visualizer and the light show ----------
+  // The play position while a track plays, a slow clock otherwise. A cross-origin player gives
+  // no audio samples, so everything that moves is driven by tempo and position.
+  const ENERGY = { chill: 0.55, club: 0.85, rave: 1.15 };
+  const clock = (() => {
+    let last = 0;
+    let idleT = 0;
+    let cur = { t: 0, kick: 0, beats: 0 };
+    return (now) => {
+      if (now === last) return cur; // both canvases in one frame: advance once
+      const dt = reduceMotion.matches || !last ? 0 : Math.min(100, now - last);
+      last = now;
+      const track = tracks[state.index];
+      const bpm = track ? track.bpm : 150;
+      let t;
+      if (state.playing) {
+        state.positionMs += dt; // glide between the player's progress reports
+        t = state.positionMs / 1000;
+      } else {
+        idleT += (dt / 1000) * 0.35;
+        t = idleT;
+      }
+      const beats = (t * bpm) / 60 / 2; // half time: where riddim lands
+      cur = { t, kick: Math.exp(-(beats - Math.floor(beats)) * 5), beats };
+      return cur;
+    };
+  })();
+  function kickAll() {
+    viz.kick();
+    synth.kick();
   }
 
   // ---------- visualizer ----------
   const viz = (() => {
     const canvas = $('viz');
     const ctx = canvas.getContext('2d');
-    const ENERGY = { chill: 0.55, club: 0.85, rave: 1.15 };
     let colors = {};
     let w = 0;
     let h = 0;
     let visible = true;
     let raf = 0;
     let lastFrame = 0;
-    let idleT = 0;
     const bubbles = Array.from({ length: 46 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.377) % 1, r: 0.4 + ((i * 7) % 10) / 10, s: 0.5 + ((i * 3) % 7) / 7 }));
 
     function readColors() {
@@ -199,23 +229,6 @@
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    // Tempo clock: the play position while a track plays, a slow clock otherwise.
-    function beatInfo(dt) {
-      const cur = tracks[state.index];
-      const bpm = cur ? cur.bpm : 150;
-      let t;
-      if (state.playing) {
-        state.positionMs += dt; // glide between the player's progress reports
-        t = state.positionMs / 1000;
-      } else {
-        idleT += (dt / 1000) * 0.35;
-        t = idleT;
-      }
-      const beats = (t * bpm) / 60 / 2; // half time: where riddim lands
-      const phase = beats - Math.floor(beats);
-      return { t, kick: Math.exp(-phase * 5), bar: Math.floor(beats) };
     }
 
     function drawBars(t, level, kick) {
@@ -283,7 +296,7 @@
         return;
       }
       lastFrame = now;
-      const { t, kick } = beatInfo(reduceMotion.matches ? 0 : dt);
+      const { t, kick } = clock(now);
       state.burst = Math.max(0, state.burst - dt / 900);
       const base = state.playing ? ENERGY[prefs.energy] : 0.45;
       const level = Math.min(1.4, base + state.burst * 0.9);
@@ -325,5 +338,196 @@
     return { kick };
   })();
 
-  viz.kick();
+  // ---------- light show: a visual synth below "Tune the room" ----------
+  // Colours come from the theme (and change with it), the pulse from the track's tempo, the
+  // variation from which track is on. Smooth motion only: nothing here flashes.
+  const synth = (() => {
+    const canvas = $('synth');
+    if (!canvas) return { kick() {} };
+    const ctx = canvas.getContext('2d');
+    let colors = { bg: '', list: [] };
+    let dark = true;
+    let w = 1;
+    let h = 1;
+    let visible = false;
+    let raf = 0;
+    let lastFrame = 0;
+
+    function readColors() {
+      const cs = getComputedStyle(root);
+      const v = (n) => cs.getPropertyValue(n).trim();
+      colors = { bg: v('--c-bg-sunken'), list: [v('--c-mark'), v('--c-series1'), v('--c-series2'), v('--c-series3')] };
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(colors.bg);
+      dark = m ? 0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16) < 128 : true;
+    }
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const r = canvas.getBoundingClientRect();
+      w = Math.max(1, Math.round(r.width));
+      h = Math.max(1, Math.round(r.height));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const tone = (i) => colors.list[((i % 4) + 4) % 4];
+
+    const patterns = {
+      // Beams fanning down from the rig, sweeping with the phrase.
+      lasers(c) {
+        const count = c.n + 2;
+        const rigs = c.phrase % 2 ? [0.2, 0.8] : [0.5];
+        const reach = Math.hypot(w, h);
+        rigs.forEach((rx, ri) => {
+          for (let i = 0; i < count; i++) {
+            const spread = (i / (count - 1) - 0.5) * 2;
+            const a = Math.PI / 2 + spread * (0.55 + 0.4 * Math.sin(c.t * 0.6 * c.dir + c.phrase + ri)) + Math.sin(c.t * 1.3 + i * 1.7) * 0.12;
+            const half = 0.012 + 0.03 * c.k * c.level;
+            const ox = rx * w;
+            ctx.fillStyle = tone(i + ri + c.seed);
+            ctx.globalAlpha = 0.16 + 0.3 * c.k * c.level;
+            ctx.beginPath();
+            ctx.moveTo(ox, -4);
+            ctx.lineTo(ox + Math.cos(a - half) * reach, Math.sin(a - half) * reach);
+            ctx.lineTo(ox + Math.cos(a + half) * reach, Math.sin(a + half) * reach);
+            ctx.fill();
+            ctx.globalAlpha = 0.85;
+            ctx.strokeStyle = tone(i + ri + c.seed);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(ox, -4);
+            ctx.lineTo(ox + Math.cos(a) * reach, Math.sin(a) * reach);
+            ctx.stroke();
+          }
+        });
+      },
+      // Rings flying out of the middle, a polygon with as many sides as the symmetry.
+      tunnel(c) {
+        const rings = 11;
+        const R = Math.hypot(w, h) * 0.6;
+        for (let j = 0; j < rings; j++) {
+          const p = (j / rings + c.t * 0.22 * (0.5 + c.level)) % 1;
+          const r = R * p * p + 4;
+          const rot = c.t * 0.3 * c.dir + p * 1.6 * c.dir + c.phrase * 0.4;
+          ctx.globalAlpha = Math.min(1, 0.15 + p);
+          ctx.strokeStyle = tone(j + c.seed);
+          ctx.lineWidth = 1 + 7 * p * (0.4 + 0.6 * c.k);
+          ctx.beginPath();
+          for (let s = 0; s <= c.n; s++) {
+            const a = rot + (s / c.n) * Math.PI * 2;
+            const x = w / 2 + Math.cos(a) * r;
+            const y = h / 2 + Math.sin(a) * r;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      },
+      // One curve, mirrored and repeated around the centre.
+      kaleido(c) {
+        const R = Math.min(w, h) * 0.48 * (0.85 + 0.15 * c.k * c.level);
+        ctx.lineWidth = 2 + 3 * c.k;
+        for (let s = 0; s < c.n; s++) {
+          for (const mirror of [1, -1]) {
+            const base = (s / c.n) * Math.PI * 2 + c.t * 0.15 * c.dir;
+            ctx.globalAlpha = 0.8;
+            ctx.strokeStyle = tone(s + (mirror > 0 ? 0 : 1) + c.seed);
+            ctx.beginPath();
+            for (let i = 0; i <= 40; i++) {
+              const u = i / 40;
+              const bend = Math.sin(u * 5 + c.t * 1.1 * c.dir + c.seed) * 0.55 * Math.sin(c.t * 0.37 + c.phrase) + Math.sin(u * 11 - c.t * 0.8) * 0.12 * c.level;
+              const a = base + mirror * bend;
+              const r = R * u;
+              const x = w / 2 + Math.cos(a) * r;
+              const y = h / 2 + Math.sin(a) * r;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+      },
+      // Soft blobs of reagent drifting and swelling on the kick.
+      liquid(c) {
+        const R = Math.min(w, h);
+        const blobs = c.n + 1;
+        for (let i = 0; i < blobs; i++) {
+          const x = w * (0.5 + 0.42 * Math.sin(c.t * 0.31 * c.dir + i * 2.1 + c.seed));
+          const y = h * (0.5 + 0.4 * Math.cos(c.t * 0.27 + i * 1.3 + c.phrase * 0.5));
+          const r = R * (0.22 + 0.07 * Math.sin(c.t * 0.5 + i) + 0.12 * c.k * c.level);
+          const col = tone(i + c.seed);
+          let fill = col;
+          if (/^#[0-9a-f]{6}$/i.test(col)) {
+            fill = ctx.createRadialGradient(x, y, 0, x, y, r);
+            fill.addColorStop(0, col);
+            fill.addColorStop(1, `${col}00`);
+          }
+          ctx.globalAlpha = dark ? 0.26 : 0.5; // added light blows out to white faster than ink builds up
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      },
+    };
+
+    function frame(now) {
+      raf = 0;
+      if (lastFrame && now - lastFrame < 30 && !reduceMotion.matches) {
+        schedule(); // about 30 frames a second
+        return;
+      }
+      const fresh = !lastFrame;
+      lastFrame = now;
+      const { t, kick, beats } = clock(now);
+      const level = Math.min(1.4, (state.playing ? ENERGY[prefs.energy] : 0.4) + state.burst * 0.6);
+      const seed = Math.max(0, state.index) + 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = prefs.trails === 'on' && !fresh && !reduceMotion.matches ? 0.2 : 1;
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, w, h);
+      // Light adds up on a dark stage; on a light one, ink does.
+      ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply';
+      patterns[prefs.synth]({ t: reduceMotion.matches ? 2.4 : t, k: state.playing ? kick : kick * 0.3, level, n: Number(prefs.sym), seed, dir: seed % 2 ? 1 : -1, phrase: Math.floor(beats / 8) });
+      ctx.globalAlpha = 1;
+      if (!reduceMotion.matches) schedule();
+    }
+    function schedule() {
+      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    function kick() {
+      lastFrame = 0;
+      schedule();
+    }
+
+    new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting;
+      kick();
+    }).observe(canvas);
+    new ResizeObserver(() => {
+      resize();
+      kick();
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', kick);
+    document.addEventListener('themechange', () => {
+      readColors();
+      kick();
+    });
+    reduceMotion.addEventListener('change', kick);
+    readColors();
+    resize();
+
+    const stage = $('stage');
+    const full = $('synth-full');
+    if (document.fullscreenEnabled && stage.requestFullscreen) {
+      full.hidden = false;
+      full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()).catch(() => {}));
+      stage.addEventListener('dblclick', () => document.fullscreenElement && document.exitFullscreen());
+    }
+    return { kick };
+  })();
+
+  // A play/pause button beside the light show: starts the latest track if nothing is on yet.
+  $('synth-toggle')?.addEventListener('click', () => (state.index < 0 ? play(0) : widget?.toggle()));
+
+  kickAll();
 })();

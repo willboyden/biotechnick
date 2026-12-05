@@ -119,6 +119,7 @@ export function render(cfg, themeColor) {
         ${sections.tracks ? '<a href="#tracks">Tracks</a>' : ''}
         ${sections.boost ? '<a href="#boost">Boost</a>' : ''}
         ${sections.tune ? '<a href="#tune">Tune</a>' : ''}
+        ${sections.lights ? '<a href="#lights">Lights</a>' : ''}
       </nav>
       <theme-picker></theme-picker>
     </header>
@@ -196,6 +197,37 @@ ${
             <theme-picker inline></theme-picker>
           </div>
         </div>
+      </section>`
+    : ''
+}
+${
+  sections.lights
+    ? `
+      <section id="lights" aria-labelledby="lights-h">
+        <h2 id="lights-h"><span class="h-no">04</span> Light show</h2>
+        <p class="lede">A visual synth wired to the player. It takes its colours from your lighting rig, its pulse from the track's tempo, and a different move from every track. Press play and watch.</p>
+        <div class="stage" id="stage">
+          <canvas id="synth" width="960" height="540" role="img" aria-label="An abstract light show that moves in time with the music"></canvas>
+        </div>
+        <div class="stage-actions">
+          <button class="btn primary" id="synth-toggle" type="button"><span class="when-paused">${icon.play}</span><span class="when-playing">${icon.pause}</span><span>Play / pause</span></button>
+          <button class="btn" id="synth-full" type="button" hidden>Full screen</button>
+        </div>
+        <div class="tune">
+          <fieldset>
+            <legend>Pattern</legend>
+            <div class="chips">${radio('synth', 'lasers', 'Lasers', true)}${radio('synth', 'tunnel', 'Tunnel', false)}${radio('synth', 'kaleido', 'Kaleido', false)}${radio('synth', 'liquid', 'Liquid', false)}</div>
+          </fieldset>
+          <fieldset>
+            <legend>Symmetry</legend>
+            <div class="chips">${radio('sym', '4', '4', false)}${radio('sym', '6', '6', true)}${radio('sym', '8', '8', false)}${radio('sym', '12', '12', false)}</div>
+          </fieldset>
+          <fieldset>
+            <legend>Trails</legend>
+            <div class="chips">${radio('trails', 'on', 'On', true)}${radio('trails', 'off', 'Off', false)}</div>
+          </fieldset>
+        </div>
+        <p class="fine">Energy (above) drives this too. With reduced motion switched on in your device, it holds still.</p>
       </section>`
     : ''
 }

@@ -8,6 +8,9 @@ built by a friend. Live at <https://willboyden.github.io/biotechnick/>.
   on himself: his own posted links, or SoundCloud's "Download file". No audio is hosted here.
 - **Fourteen themes** (the "lighting rig"), three visualizers, three energy levels and two card
   layouts. A visitor's choices stay on their device.
+- **A light show**: a visual synth under "Tune the room" with four patterns (lasers, tunnel,
+  kaleido, liquid), a symmetry setting and trails. It wears the chosen theme's colours and moves
+  to the playing track's tempo; each track gets its own variation.
 - **Phone first**, no trackers, no cookies, no dependencies, a strict Content-Security-Policy.
 
 ## Change things
@@ -60,11 +63,11 @@ Needs Node 22 or newer. Nothing to install.
 | `site.config.json`, `themes.json` | the content and the themes |
 | `tools/build.mjs` | turns the config into `dist/index.html`; `tools/build.test.mjs` checks it |
 | `src/site.css` | the page's styles, phone layout first; every colour is a theme variable |
-| `src/app.js` | player, visualizer, the drop, preferences |
+| `src/app.js` | player, visualizer, light show, the drop, preferences |
 | `public/` | pictures, the font, the generated theme files |
 
-The visualizer cannot hear the music (the player is another site's frame), so it moves to each
-track's `bpm` and the player's reported position. It stops for visitors who ask their device for
+The visualizer and the light show cannot hear the music (the player is another site's frame), so they move to each
+track's `bpm` and the player's reported position. They hold still for visitors who ask their device for
 reduced motion.
 
 ## Credits

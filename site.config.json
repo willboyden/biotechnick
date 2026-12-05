@@ -128,5 +128,87 @@
       "Your friends are proud of you, and one of them built a whole website to say so."
     ],
     "note": "Built by a friend who has your tracks on repeat. Bad days pass; the catalogue stays. Turn it up."
-  }
+  },
+  "photos": [
+    {
+      "image": "live-teal",
+      "alt": "BIOTECHNICK on stage, head back and arms thrown wide in front of a wall of blue video screens",
+      "caption": "When the drop lands"
+    },
+    {
+      "image": "live-name",
+      "alt": "A stage under crossed yellow lasers, with BIOTECHNICK at the decks and his name across the screen below",
+      "caption": "Name in lights"
+    },
+    {
+      "image": "live-blue",
+      "alt": "BIOTECHNICK mid-shout on stage, lit red against a blue spotlight",
+      "caption": "Full send"
+    },
+    {
+      "image": "live-decks",
+      "alt": "BIOTECHNICK smiling down at the decks under pink and red light",
+      "caption": "At the controls"
+    },
+    {
+      "image": "live-red",
+      "alt": "BIOTECHNICK in silhouette, one arm stretched out to the crowd, against a red and yellow screen",
+      "caption": "Conducting the experiment"
+    },
+    {
+      "image": "live-ballroom",
+      "alt": "A dance floor seen from the back of the room, red lasers overhead and BIOTECHNICK's name on the screens",
+      "caption": "The room, tuned"
+    },
+    {
+      "image": "forest-stage",
+      "alt": "BIOTECHNICK from behind at the decks, playing to a crowd among trees hung with coloured lights",
+      "caption": "The forest stage"
+    },
+    {
+      "image": "art-lightning",
+      "alt": "An illustration of BIOTECHNICK as a scientist in goggles and a patterned lab coat, lightning arcing from both hands",
+      "caption": "The lab, illustrated"
+    },
+    {
+      "image": "art-capybara",
+      "alt": "An illustration of BIOTECHNICK in goggles, grinning and pointing at the viewer, with a capybara beside him",
+      "caption": "Lab assistant"
+    },
+    {
+      "image": "portrait-hat",
+      "alt": "A black and white portrait of BIOTECHNICK in a wide straw hat and a paisley shirt, arms folded, smiling",
+      "caption": "Off duty"
+    },
+    {
+      "image": "portrait-mask",
+      "alt": "BIOTECHNICK in dark sunglasses and a black hoodie, taking a mirror photo with a red mask under one arm",
+      "caption": "Mask off"
+    },
+    {
+      "image": "festival-roar",
+      "alt": "BIOTECHNICK roaring at the sky in a festival crowd, hands raised",
+      "caption": "Photo: Forbidden Kingdom"
+    },
+    {
+      "image": "festival-rail",
+      "alt": "BIOTECHNICK leaning over the front rail at a festival, laughing, one arm in the air",
+      "caption": "On the rail"
+    },
+    {
+      "image": "in-flight",
+      "alt": "BIOTECHNICK on a plane in round blue mirrored sunglasses, chin on his hand",
+      "caption": "En route"
+    },
+    {
+      "image": "front-row",
+      "alt": "BIOTECHNICK grinning in white sunglasses at the front of a festival crowd, friends smiling behind him",
+      "caption": "Front row"
+    },
+    {
+      "image": "the-crew",
+      "alt": "BIOTECHNICK and a group of friends posing on the grass in front of a festival stage",
+      "caption": "The crew"
+    }
+  ]
 }

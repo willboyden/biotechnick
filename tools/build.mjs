@@ -247,6 +247,7 @@ ${
         <ul class="photos">
           ${photos.map((ph) => `<li><figure>${picture(ph.image, ph.alt, '(min-width: 1000px) 16rem, (min-width: 640px) 30vw, 46vw', false)}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ''}</figure></li>`).join('\n          ')}
         </ul>
+        <p class="fine">Photos and artwork from BIOTECHNICK's own pages. They belong to him and to the people who made them.</p>
       </section>`
     : ''
 }

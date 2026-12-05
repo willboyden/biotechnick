@@ -15,6 +15,8 @@ built by a friend. Live at <https://willboyden.github.io/biotechnick/>.
   bars, in an order of each track's own, and steps the symmetry up through each pattern; **Auto
   3D** does the same with the 3D patterns only. It follows the
   track's clock, not its sound: SoundCloud's player does not let a page read the audio.
+- **Field photos**: sixteen of his photos and illustrations, chosen with him in mind and cropped
+  square; they are his and their photographers'.
 - **Phone first**, no trackers, no cookies, no dependencies, a strict Content-Security-Policy.
 
 ## Change things

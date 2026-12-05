@@ -74,6 +74,10 @@
       const src = `img/${cur.image}-200.webp`;
       if (art.getAttribute('src') !== src) art.setAttribute('src', src);
       $('dock-toggle').setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
+      if ($('hud-title')) {
+        $('hud-title').textContent = cur.title;
+        $('hud-toggle').setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
+      }
       $('scope-label').textContent = state.playing ? `Signal: ${cur.title} at ${cur.bpm} BPM` : `Signal: ${cur.title}, paused`;
     }
     if (!state.playing) root.style.setProperty('--beat', '0');
@@ -788,15 +792,120 @@
     readColors();
     resize();
 
+    // Show mode: the stage fills the screen (real full screen where the browser has it, a fixed
+    // layer where it does not, such as an iPhone) with the player's controls along the bottom.
     const stage = $('stage');
     const full = $('synth-full');
-    if (document.fullscreenEnabled && stage.requestFullscreen) {
-      full.hidden = false;
-      full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()).catch(() => {}));
-      stage.addEventListener('dblclick', () => document.fullscreenElement && document.exitFullscreen());
+    const hud = $('stage-hud');
+    let show = false;
+    let wasFull = false;
+    let idle = 0;
+    let wake = null;
+    let scrollBack = 0;
+    // The stage leaves the page's flow while it fills the screen, so the page is put back where it was.
+    const settle = () => {
+      window.scrollTo({ top: scrollBack, behavior: 'instant' });
+      full.focus({ preventScroll: true });
+    };
+    function stir() {
+      stage.classList.remove('hud-idle');
+      clearTimeout(idle);
+      if (show) idle = setTimeout(() => stage.classList.add('hud-idle'), 3500);
     }
+    function setShow(on) {
+      if (on === show) return;
+      if (on) scrollBack = window.scrollY;
+      show = on;
+      root.classList.toggle('is-show', on);
+      hud.hidden = !on;
+      if (on) {
+        wasFull = false;
+        try {
+          Promise.resolve(stage.requestFullscreen?.()).catch(() => {});
+          navigator.wakeLock
+            ?.request('screen')
+            .then((lock) => {
+              if (show) wake = lock;
+              else lock.release();
+            })
+            .catch(() => {});
+        } catch {
+          /* no full screen or wake lock here: the fixed layer still fills the window */
+        }
+        $('hud-toggle').focus({ preventScroll: true });
+      } else {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        wake?.release().catch(() => {});
+        wake = null;
+        settle();
+      }
+      stir();
+      resize();
+      kick();
+    }
+    full.addEventListener('click', () => setShow(true));
+    $('hud-exit').addEventListener('click', () => setShow(false));
+    $('hud-toggle').addEventListener('click', () => (state.index < 0 ? play(0) : widget?.toggle()));
+    $('hud-next').addEventListener('click', () => play((state.index + 1) % tracks.length));
+    $('hud-prev').addEventListener('click', () => play((Math.max(state.index, 0) - 1 + tracks.length) % tracks.length));
+    stage.addEventListener('dblclick', (e) => e.target === canvas && setShow(false));
+    for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) stage.addEventListener(type, stir);
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && setShow(false));
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === stage) wasFull = true;
+      else if (show && wasFull) setShow(false); // left full screen with the browser's own key
+      else if (!show && wasFull) {
+        wasFull = false;
+        settle(); // leaving full screen drops the focus and the scroll position: put them back
+      }
+    });
+    // Without real full screen the page is still behind the layer: leaving it by keyboard ends the show.
+    document.addEventListener('focusin', (e) => show && !stage.contains(e.target) && setShow(false));
     return { kick };
   })();
+
+  // ---------- photo viewer: a gallery tile opens its large copy; arrows, swipe or the buttons move on ----------
+  const viewer = $('viewer');
+  if (viewer?.showModal) {
+    const links = [...document.querySelectorAll('.photo-open')];
+    const big = $('viewer-img');
+    let at = 0;
+    const showPhoto = (i) => {
+      at = (i + links.length) % links.length;
+      const link = links[at];
+      big.removeAttribute('src'); // never the last photo under the new caption
+      big.width = Number(link.dataset.w);
+      big.height = Number(link.dataset.h);
+      big.alt = link.querySelector('img').alt;
+      big.src = link.getAttribute('href');
+      $('viewer-cap').textContent = link.dataset.caption;
+      $('viewer-count').textContent = `${at + 1} / ${links.length}`;
+      new Image().src = links[(at + 1) % links.length].getAttribute('href'); // the next one, ready
+    };
+    links.forEach((link, i) =>
+      link.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // a new tab was asked for
+        e.preventDefault();
+        showPhoto(i);
+        viewer.showModal();
+      }),
+    );
+    $('viewer-prev').addEventListener('click', () => showPhoto(at - 1));
+    $('viewer-next').addEventListener('click', () => showPhoto(at + 1));
+    $('viewer-close').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', (e) => e.target === viewer && viewer.close()); // the dim area around it
+    viewer.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') showPhoto(at - 1);
+      if (e.key === 'ArrowRight') showPhoto(at + 1);
+    });
+    let downX = null;
+    big.addEventListener('pointerdown', (e) => (downX = e.clientX));
+    big.addEventListener('pointerup', (e) => {
+      if (downX !== null && Math.abs(e.clientX - downX) > 40) showPhoto(at + (e.clientX < downX ? 1 : -1));
+      downX = null;
+    });
+    big.addEventListener('dragstart', (e) => e.preventDefault());
+  }
 
   // A play/pause button beside the light show: starts the latest track if nothing is on yet.
   $('synth-toggle')?.addEventListener('click', () => (state.index < 0 ? play(0) : widget?.toggle()));

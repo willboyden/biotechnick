@@ -70,3 +70,13 @@ test('photos: no section without them, one figure each with them, and alt text i
   assert.ok(out.includes('alt="BIOTECHNICK in goggles"') && out.includes('<a href="#photos">'));
   assert.throws(() => validate({ ...cfg, photos: [{ image: 'avatar' }] }), /alt/);
 });
+
+test('every photo has its files, and the viewer and show mode are on the page', () => {
+  for (const ph of cfg.photos ?? []) {
+    for (const size of [200, 400, ...(ph.full ? [1200] : [])]) assert.ok(existsSync(join(root, `public/img/${ph.image}-${size}.webp`)), `${ph.image}-${size}.webp`);
+  }
+  assert.equal(html.includes('<dialog class="viewer"'), (cfg.photos ?? []).some((ph) => ph.full));
+  assert.equal((html.match(/class="photo-open"/g) ?? []).length, (cfg.photos ?? []).filter((ph) => ph.full).length);
+  for (const id of ['stage-hud', 'hud-prev', 'hud-toggle', 'hud-next', 'hud-exit', 'synth-full']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.throws(() => validate({ ...cfg, photos: [{ image: 'avatar', alt: 'x', full: [1200] }] }), /full/);
+});

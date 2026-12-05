@@ -31,6 +31,9 @@ export function validate(cfg) {
   for (const ph of cfg.photos ?? []) {
     need(/^[a-z0-9-]+$/.test(ph.image ?? '') && ph.alt, 'every photo needs image (a file name in public/img without -400.webp) and alt (what the photo shows)');
   }
+  for (const ph of cfg.photos ?? []) {
+    need(ph.full === undefined || (Array.isArray(ph.full) && ph.full.length === 2 && ph.full.every((n) => Number.isInteger(n) && n > 0)), `photo "${ph.image}": full must be [width, height] of public/img/${ph.image}-1200.webp`);
+  }
   need(Array.isArray(cfg.boost?.messages) && cfg.boost.messages.length >= 2, 'boost.messages needs at least two messages');
   return cfg;
 }
@@ -41,6 +44,9 @@ const icon = {
   prev: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 4h3v16H5zM21 4v16L9 12z"/></svg>',
   next: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 4h3v16h-3zM3 4v16l12-8z"/></svg>',
   down: '<svg class="ico ico-s" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>',
+  close: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M6 6l12 12M18 6L6 18"/></svg>',
+  left: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>',
   out: '<svg class="ico ico-s" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M8 5h11v11M19 5 5 19"/></svg>',
 };
 
@@ -213,10 +219,19 @@ ${
         <p class="lede">A visual synth wired to the player. It takes its colours from your lighting rig and its pulse from the track's tempo. On Auto it fades to a new pattern every eight bars, in a different order for every track, and builds the symmetry up through each one. Auto 3D does the same with the 3D patterns only.${photos.length ? ' Photos frames the pictures below and opens each one out of the last, four bars apiece.' : ''} Press play and watch.</p>
         <div class="stage" id="stage">
           <canvas id="synth" width="960" height="540" role="img" aria-label="An abstract light show that moves in time with the music"></canvas>
+          <div class="stage-hud" id="stage-hud" hidden>
+            <p class="dock-title"><span class="dock-kicker">Now playing</span><strong id="hud-title">${esc(first.title)}</strong></p>
+            <div class="hud-keys">
+              <button class="icon-btn" id="hud-prev" type="button" aria-label="Previous track">${icon.prev}</button>
+              <button class="icon-btn main" id="hud-toggle" type="button" aria-label="Play"><span class="when-paused">${icon.play}</span><span class="when-playing">${icon.pause}</span></button>
+              <button class="icon-btn" id="hud-next" type="button" aria-label="Next track">${icon.next}</button>
+              <button class="icon-btn" id="hud-exit" type="button" aria-label="Leave show mode">${icon.close}</button>
+            </div>
+          </div>
         </div>
         <div class="stage-actions">
           <button class="btn primary" id="synth-toggle" type="button"><span class="when-paused">${icon.play}</span><span class="when-playing">${icon.pause}</span><span>Play / pause</span></button>
-          <button class="btn" id="synth-full" type="button" hidden>Full screen</button>
+          <button class="btn" id="synth-full" type="button">Show mode</button>
           <span class="stage-now" id="synth-now" aria-hidden="true"></span>
         </div>
         <div class="tune">
@@ -245,7 +260,14 @@ ${
         <h2 id="photos-h"><span class="h-no">05</span> Field photos</h2>
         <p class="lede">The scientist outside the lab.</p>
         <ul class="photos">
-          ${photos.map((ph) => `<li><figure>${picture(ph.image, ph.alt, '(min-width: 1000px) 16rem, (min-width: 640px) 30vw, 46vw', false)}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ''}</figure></li>`).join('\n          ')}
+          ${photos
+            .map((ph) => {
+              const pic = picture(ph.image, ph.alt, '(min-width: 1000px) 16rem, (min-width: 640px) 30vw, 46vw', false);
+              // With a large copy on file the tile is a link to it; the page opens it in a viewer.
+              const tile = ph.full ? `<a class="photo-open" href="img/${esc(ph.image)}-1200.webp" data-w="${Number(ph.full[0])}" data-h="${Number(ph.full[1])}" data-caption="${esc(ph.caption ?? '')}">${pic}</a>` : pic;
+              return `<li><figure>${tile}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ''}</figure></li>`;
+            })
+            .join('\n          ')}
         </ul>
         <p class="fine">Photos and artwork from BIOTECHNICK's own pages. They belong to him and to the people who made them.</p>
       </section>`
@@ -253,6 +275,22 @@ ${
 }
     </main>
 
+${
+  photos.some((ph) => ph.full)
+    ? `    <dialog class="viewer" id="viewer" aria-label="Photo viewer">
+      <figure>
+        <img id="viewer-img" alt="" />
+        <figcaption><span id="viewer-cap"></span><span id="viewer-count" aria-live="polite"></span></figcaption>
+      </figure>
+      <div class="viewer-bar">
+        <button class="icon-btn" id="viewer-prev" type="button" aria-label="Previous photo">${icon.left}</button>
+        <button class="icon-btn" id="viewer-next" type="button" aria-label="Next photo">${icon.right}</button>
+        <button class="icon-btn main" id="viewer-close" type="button" aria-label="Close the photo viewer">${icon.close}</button>
+      </div>
+    </dialog>
+`
+    : ''
+}
     <div class="dock" id="dock" hidden>
       <progress id="dock-progress" max="1000" value="0" aria-label="Track progress"></progress>
       <div class="dock-row">

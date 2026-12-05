@@ -17,8 +17,12 @@ built by a friend. Live at <https://willboyden.github.io/biotechnick/>.
   bars, in an order of each track's own, and steps the symmetry up through each pattern; **Auto
   3D** does the same with the 3D patterns only. It follows the
   track's clock, not its sound: SoundCloud's player does not let a page read the audio.
-- **Field photos**: sixteen of his photos and illustrations, chosen with him in mind and cropped
-  square; they are his and their photographers'.
+- **Field photos**: sixteen of his photos and illustrations, cropped square in the grid; a tap
+  opens the larger, uncropped copy in a viewer (arrow keys, swipe, Esc). They are his and their
+  photographers'.
+- **Show mode**: the light show fills the screen with the track title and previous / play / next
+  along the bottom, which fade until the next touch. Real full screen where the browser has it, a
+  full-window layer where it does not (iPhone); the screen is kept awake where that is allowed.
 - **Phone first**, no trackers, no cookies, no dependencies, a strict Content-Security-Policy.
 
 ## Change things
@@ -31,7 +35,7 @@ site redeploys itself.
 | Tracks: add, remove, reorder, captions, tempo, download link | `tracks` in `site.config.json` |
 | The pep talks behind "Hit the drop", and the note under it | `boost` in `site.config.json` |
 | Tagline, the three numbers, the SoundCloud address | `artist` in `site.config.json` |
-| Photos: add a "Field photos" section | `photos` in `site.config.json`: `[{ "image": "name", "alt": "what it shows", "caption": "optional" }]`, with square WebP files `public/img/<name>-200.webp` and `-400.webp`. No entries, no section. Only photos he is happy to have public |
+| Photos: add a "Field photos" section | `photos` in `site.config.json`: `[{ "image": "name", "alt": "what it shows", "caption": "optional" }]`, with square WebP files `public/img/<name>-200.webp` and `-400.webp`. Add `"full": [width, height]` and a `public/img/<name>-1200.webp` (longest side 1200) to make the tile open in the viewer. No entries, no section. Only photos he is happy to have public |
 | Switch a whole section off | `sections` in `site.config.json` |
 | The theme a first-time visitor sees | `site.firstVisitTheme` in `site.config.json` |
 | Add or recolour a theme | `themes.json` (three colours each: `paper`, `ink`, `mark`), then rebuild the theme files (below) |

@@ -27,7 +27,7 @@
   // ---------- preferences ----------
   const PREFS_KEY = 'biotechnick.prefs';
   const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['auto', 'auto3d', 'lasers', 'tunnel', 'kaleido', 'liquid', 'sunburst', 'spiral', 'terrain', 'cubes', 'globe', 'warp', 'photos'], sym: ['auto', '4', '6', '8', '12'], trails: ['on', 'off'] };
-  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: 'auto', sym: 'auto', trails: 'on' };
+  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: document.querySelector('input[name="synth"][value="photos"]') ? 'photos' : 'auto', sym: 'auto', trails: 'on' };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     for (const k of Object.keys(PREF_VALUES)) if (PREF_VALUES[k].includes(saved[k])) prefs[k] = saved[k];
@@ -599,63 +599,107 @@
           ctx.stroke();
         }
       },
-      // His photos, each melting into the next, with one of the line patterns drawn over them.
+      // His photos in a frame with as many sides as the symmetry. The next one opens from the
+      // middle like an iris; behind them, a soft wash of each photo's own colours fades across.
       photos(c) {
         if (!shots.length) return patterns.kaleido(c);
         const blend = ctx.globalCompositeOperation;
         const g = gain;
         const pos = c.beats / 8; // a photo every four bars
         const frac = pos - Math.floor(pos);
-        const u = Math.max(0, (frac - 0.55) / 0.45);
-        const m = u * u * (3 - 2 * u);
+        const u = Math.max(0, (frac - 0.4) / 0.6); // the change takes more than two bars
+        const m = u * u * u * (u * (u * 6 - 15) + 10);
+        const melt = Math.sin(m * Math.PI);
         const a = shot(Math.floor(pos) + c.seed * 3);
         const b = shot(Math.floor(pos) + 1 + c.seed * 3);
-        const melt = Math.sin(m * Math.PI); // strongest half way between two photos
-        const size = Math.min(w, h) * (0.94 + 0.04 * c.k * c.level);
+        const cx = w / 2;
+        const cy = h / 2;
+        const R = Math.min(w, h) * 0.47 * (1 + 0.025 * c.k * c.level);
+        // With the symmetry on Auto, the frame grows its new sides over a bar, not in one jump.
+        const step = (c.beats % 16) / 4;
+        const from = prefs.sym === 'auto' ? SYMS[(Math.floor(step) + 3) % 4] : c.n;
+        const v = Math.min(1, (step - Math.floor(step)) * 2);
+        const q = v * v * (3 - 2 * v);
+        const edge = (ang, n) => Math.cos(Math.PI / n) / Math.cos((((ang % ((Math.PI * 2) / n)) + (Math.PI * 2) / n) % ((Math.PI * 2) / n)) - Math.PI / n);
+        const turn = c.t * 0.07 * c.dir + Math.PI / from + (Math.PI / c.n - Math.PI / from) * q;
+        const frame = (r, rot) => {
+          ctx.beginPath();
+          for (let i = 0; i < 96; i++) {
+            const ang = (i / 96) * Math.PI * 2;
+            const rr = r * (edge(ang, from) * (1 - q) + edge(ang, c.n) * q);
+            if (i === 0) ctx.moveTo(cx + Math.cos(ang + rot) * rr, cy + Math.sin(ang + rot) * rr);
+            else ctx.lineTo(cx + Math.cos(ang + rot) * rr, cy + Math.sin(ang + rot) * rr);
+          }
+          ctx.closePath();
+        };
+        // backdrop: each photo's colours, blurred, cross-fading; then a veil of the theme's own
         ctx.globalCompositeOperation = 'source-over';
-        for (const [img, weight] of [
+        if (a) {
+          ctx.globalAlpha = g;
+          ctx.drawImage(a.soft, 0, 0, w, h);
+        }
+        if (b && m > 0) {
+          ctx.globalAlpha = m * g;
+          ctx.drawImage(b.soft, 0, 0, w, h);
+        }
+        ctx.globalAlpha = 0.4 * g;
+        ctx.fillStyle = colors.bg;
+        ctx.fillRect(0, 0, w, h);
+        // the photo in its frame, and the next one opening inside it
+        const side = R * 2.02;
+        for (const [img, open] of [
           [a, 1],
           [b, m],
         ]) {
-          if (!img || weight <= 0) continue;
-          // the same photo, wide and faint, as a backdrop
-          const wide = Math.max(w, h) * 1.05;
-          ctx.globalAlpha = 0.3 * weight * g;
-          ctx.drawImage(img, (w - wide) / 2, (h - wide) / 2, wide, wide);
-          // the photo itself, in strips that slide apart while it melts
-          const strips = 64;
-          const sh = img.naturalHeight / strips;
-          ctx.globalAlpha = weight * g;
-          for (let i = 0; i < strips; i++) {
-            const slide = Math.sin(i * 0.24 + c.t * 2.2 * c.dir + (weight < 1 ? 1.6 : 0)) * size * (0.012 * c.k * c.level + 0.09 * melt);
-            const grow = 1 + 0.25 * melt * Math.sin(i * 0.17 + c.t * 1.7);
-            const dw = size * grow;
-            ctx.drawImage(img, 0, i * sh, img.naturalWidth, sh, (w - dw) / 2 + slide, (h - size) / 2 + (i * size) / strips, dw, size / strips + 0.6);
-          }
+          if (!img || open <= 0) continue;
+          ctx.save();
+          frame(R * open, turn + (1 - open) * (Math.PI / c.n) * c.dir);
+          ctx.clip();
+          ctx.globalAlpha = Math.min(1, open * 1.6) * g;
+          ctx.drawImage(img, cx - side / 2, cy - side / 2, side, side);
+          ctx.restore();
         }
-        // a wash of the theme's colour, then light (or ink) from a line pattern on top
-        ctx.globalCompositeOperation = 'overlay';
-        ctx.globalAlpha = (0.18 + 0.2 * c.k * c.level) * g;
-        ctx.fillStyle = tone(Math.floor(pos) + c.seed);
-        ctx.fillRect(0, 0, w, h);
+        // rings of the same shape around it, breathing with the kick and widening as it changes
         ctx.globalCompositeOperation = blend;
-        gain = g * (0.3 + 0.45 * melt);
-        patterns[OVER[(Math.floor(pos / 2) + c.seed) % OVER.length]](c);
+        for (let j = 0; j < 4; j++) {
+          const r = R * (1.05 + j * 0.13 + 0.03 * c.k * c.level + 0.1 * melt * (j + 1));
+          alpha((0.7 - j * 0.15) * (0.6 + 0.4 * c.k));
+          ctx.strokeStyle = tone(j + c.seed + Math.floor(pos));
+          ctx.lineWidth = 1.5 + 2.5 * c.k * c.level;
+          frame(r, turn + (j % 2 ? -1 : 1) * melt * 0.35 * (j + 1) * 0.5);
+          ctx.stroke();
+        }
+        if (melt > 0.01) {
+          alpha(melt);
+          ctx.strokeStyle = tone(0);
+          ctx.lineWidth = 2;
+          frame(R * m, turn + (1 - m) * (Math.PI / c.n) * c.dir);
+          ctx.stroke();
+        }
+        gain = g * 0.3 * melt; // a line pattern passes through only while the photos change
+        if (gain > 0.01) patterns[OVER[(Math.floor(pos) + c.seed) % OVER.length]](c);
         gain = g;
       },
     };
     // The photos for that pattern: the ones in the gallery, fetched when the pattern first runs.
-    const OVER = ['kaleido', 'tunnel', 'sunburst', 'globe', 'spiral', 'warp'];
+    const OVER = ['tunnel', 'kaleido', 'sunburst', 'spiral'];
     const shots = [...document.querySelectorAll('#photos img')].map((el) => ({ src: el.getAttribute('src'), img: null }));
     function shot(i) {
       const s = shots[((i % shots.length) + shots.length) % shots.length];
       if (!s.img) {
         s.img = new Image();
         s.img.decoding = 'async';
-        s.img.addEventListener('load', () => kick());
+        s.img.addEventListener('load', () => {
+          // a 16 pixel copy, stretched over the stage, is the blur: it works in every browser
+          const soft = document.createElement('canvas');
+          soft.width = soft.height = 16;
+          soft.getContext('2d').drawImage(s.img, 0, 0, 16, 16);
+          s.img.soft = soft;
+          kick();
+        });
         s.img.src = s.src;
       }
-      return s.img.complete && s.img.naturalWidth ? s.img : null;
+      return s.img.soft ? s.img : null;
     }
     // Turn a point about the vertical axis, then tip it; flat() puts it on the screen.
     function spin(x, y, z, yaw, pitch) {
@@ -671,19 +715,21 @@
     // Auto: with nothing to listen to, the show reads the track's clock. A new pattern every
     // eight bars, in an order of the track's own, cross-faded over the last bar, and a symmetry
     // that climbs through each one. "Auto 3D" does the same with the 3D patterns only.
-    const ORDER = Object.keys(patterns).filter((name) => name !== 'photos' || shots.length);
+    // Auto opens every track with the photos, when there are any.
+    const ORDER = [...(shots.length ? ['photos'] : []), ...Object.keys(patterns).filter((name) => name !== 'photos')];
     const ORDER3D = ['terrain', 'globe', 'cubes', 'warp'];
     const SYMS = [4, 6, 8, 12];
     const nowLabel = $('synth-now');
     let shown = '';
     function pick(beats, seed) {
       const auto = prefs.synth === 'auto' || prefs.synth === 'auto3d';
-      const at = (section) => (prefs.synth === 'auto3d' ? ORDER3D[(section + seed) % 4] : ORDER[(section * (seed % 2 ? 3 : 7) + seed * 3) % ORDER.length]);
+      const at = (section) => (prefs.synth === 'auto3d' ? ORDER3D[(section + seed) % 4] : ORDER[(section * (seed % 2 ? 3 : 7)) % ORDER.length]);
       const section = Math.floor(beats / 16);
       const name = auto ? at(section) : prefs.synth;
       const u = Math.max(0, (beats % 16) - 14) / 2; // the last bar of the eight
       const n = prefs.sym === 'auto' ? SYMS[Math.floor((beats % 16) / 4)] : Number(prefs.sym);
-      const text = auto || prefs.sym === 'auto' ? `${prefs.synth === 'auto3d' ? 'Auto 3D' : 'Auto'}: ${name[0].toUpperCase() + name.slice(1)} × ${n}` : '';
+      const title = `${name[0].toUpperCase() + name.slice(1)} × ${n}`;
+      const text = auto ? `${prefs.synth === 'auto3d' ? 'Auto 3D' : 'Auto'}: ${title}` : prefs.sym === 'auto' ? title : '';
       if (nowLabel && text !== shown) nowLabel.textContent = shown = text;
       return { name, n, next: auto ? at(section + 1) : name, mix: auto ? u * u * (3 - 2 * u) : 0 };
     }

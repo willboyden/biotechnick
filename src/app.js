@@ -26,8 +26,8 @@
 
   // ---------- preferences ----------
   const PREFS_KEY = 'biotechnick.prefs';
-  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['auto', 'auto3d', 'lasers', 'tunnel', 'kaleido', 'liquid', 'sunburst', 'spiral', 'terrain', 'cubes', 'globe', 'warp', 'photos'], sym: ['auto', '4', '6', '8', '12'], trails: ['on', 'off'] };
-  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: document.querySelector('input[name="synth"][value="photos"]') ? 'photos' : 'auto', sym: 'auto', trails: 'on' };
+  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['auto', 'auto3d', 'lasers', 'tunnel', 'kaleido', 'liquid', 'sunburst', 'spiral', 'terrain', 'cubes', 'globe', 'warp', 'photos'], sym: ['auto', '4', '6', '8', '12'], trails: ['on', 'off'], pics: ['gallery', 'art', 'both'] };
+  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: document.querySelector('input[name="synth"][value="photos"]') ? 'photos' : 'auto', sym: 'auto', trails: 'on', pics: 'gallery' };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     for (const k of Object.keys(PREF_VALUES)) if (PREF_VALUES[k].includes(saved[k])) prefs[k] = saved[k];
@@ -614,8 +614,10 @@
         const u = Math.max(0, (frac - 0.4) / 0.6); // the change takes more than two bars
         const m = u * u * u * (u * (u * 6 - 15) + 10);
         const melt = Math.sin(m * Math.PI);
-        const a = shot(Math.floor(pos) + c.seed * 3);
-        const b = shot(Math.floor(pos) + 1 + c.seed * 3);
+        const list = pool();
+        const first = prefs.pics === 'gallery' ? c.seed * 3 : 0; // with artwork in the mix, the playing track's cover opens
+        const a = shot(list, Math.floor(pos) + first);
+        const b = shot(list, Math.floor(pos) + 1 + first);
         const cx = w / 2;
         const cy = h / 2;
         const R = Math.min(w, h) * 0.47 * (1 + 0.025 * c.k * c.level);
@@ -688,8 +690,17 @@
     // The photos for that pattern: the ones in the gallery, fetched when the pattern first runs.
     const OVER = ['tunnel', 'kaleido', 'sunburst', 'spiral'];
     const shots = [...document.querySelectorAll('#photos img')].map((el) => ({ src: el.getAttribute('src'), img: null }));
-    function shot(i) {
-      const s = shots[((i % shots.length) + shots.length) % shots.length];
+    const covers = tracks.map((t) => ({ src: `img/${t.image}-400.webp`, img: null }));
+    // What the pattern shows: the gallery, the tracks' artwork starting with the one playing, or
+    // that track's cover and then the gallery.
+    function pool() {
+      if (prefs.pics === 'gallery') return shots;
+      const now = Math.max(0, state.index);
+      if (prefs.pics === 'art') return covers.map((_, i) => covers[(now + i) % covers.length]);
+      return [covers[now], ...shots];
+    }
+    function shot(list, i) {
+      const s = list[((i % list.length) + list.length) % list.length];
       if (!s.img) {
         s.img = new Image();
         s.img.decoding = 'async';

@@ -247,7 +247,15 @@ ${
           <fieldset>
             <legend>Trails</legend>
             <div class="chips">${radio('trails', 'on', 'On', true)}${radio('trails', 'off', 'Off', false)}</div>
-          </fieldset>
+          </fieldset>${
+            photos.length
+              ? `
+          <fieldset>
+            <legend>Photos pattern shows</legend>
+            <div class="chips">${radio('pics', 'gallery', 'Photos', true)}${radio('pics', 'art', 'Track artwork', false)}${radio('pics', 'both', 'Both', false)}</div>
+          </fieldset>`
+              : ''
+          }
         </div>
         <p class="fine">Energy (above) drives this too. With reduced motion switched on in your device, it holds still.</p>
       </section>`

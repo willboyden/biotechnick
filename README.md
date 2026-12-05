@@ -8,9 +8,12 @@ built by a friend. Live at <https://willboyden.github.io/biotechnick/>.
   on himself: his own posted links, or SoundCloud's "Download file". No audio is hosted here.
 - **Fourteen themes** (the "lighting rig"), three visualizers, three energy levels and two card
   layouts. A visitor's choices stay on their device.
-- **A light show**: a visual synth under "Tune the room" with four patterns (lasers, tunnel,
-  kaleido, liquid), a symmetry setting and trails. It wears the chosen theme's colours and moves
-  to the playing track's tempo; each track gets its own variation.
+- **A light show**: a visual synth under "Tune the room" with ten patterns: six flat ones
+  (lasers, tunnel, kaleido, liquid, sunburst, spiral) and four drawn in 3D (terrain, cubes,
+  globe, warp), plus a symmetry setting and trails. It wears the chosen theme's colours and moves
+  to the playing track's tempo. On **Auto** (the default) it changes pattern every eight bars, in
+  an order of each track's own, and steps the symmetry up through each pattern. It follows the
+  track's clock, not its sound: SoundCloud's player does not let a page read the audio.
 - **Phone first**, no trackers, no cookies, no dependencies, a strict Content-Security-Policy.
 
 ## Change things

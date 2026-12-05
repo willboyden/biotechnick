@@ -995,3 +995,22 @@ html.is-playing .stage-actions .when-playing {
     aspect-ratio: 16 / 9;
   }
 }
+
+/* Light show: the 3D row of patterns, and what Auto is showing now */
+.chips-more {
+  margin-top: 0.5rem;
+  align-items: center;
+}
+.chips-tag {
+  font-family: var(--display);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--c-text-muted);
+}
+.stage-now {
+  align-self: center;
+  min-height: 1.5em;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
+}

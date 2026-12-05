@@ -205,22 +205,24 @@ ${
     ? `
       <section id="lights" aria-labelledby="lights-h">
         <h2 id="lights-h"><span class="h-no">04</span> Light show</h2>
-        <p class="lede">A visual synth wired to the player. It takes its colours from your lighting rig, its pulse from the track's tempo, and a different move from every track. Press play and watch.</p>
+        <p class="lede">A visual synth wired to the player. It takes its colours from your lighting rig and its pulse from the track's tempo. On Auto it changes pattern every eight bars, in a different order for every track, and builds the symmetry up through each one. Press play and watch.</p>
         <div class="stage" id="stage">
           <canvas id="synth" width="960" height="540" role="img" aria-label="An abstract light show that moves in time with the music"></canvas>
         </div>
         <div class="stage-actions">
           <button class="btn primary" id="synth-toggle" type="button"><span class="when-paused">${icon.play}</span><span class="when-playing">${icon.pause}</span><span>Play / pause</span></button>
           <button class="btn" id="synth-full" type="button" hidden>Full screen</button>
+          <span class="stage-now" id="synth-now" aria-hidden="true"></span>
         </div>
         <div class="tune">
           <fieldset>
             <legend>Pattern</legend>
-            <div class="chips">${radio('synth', 'lasers', 'Lasers', true)}${radio('synth', 'tunnel', 'Tunnel', false)}${radio('synth', 'kaleido', 'Kaleido', false)}${radio('synth', 'liquid', 'Liquid', false)}</div>
+            <div class="chips">${radio('synth', 'auto', 'Auto', true)}${radio('synth', 'lasers', 'Lasers', false)}${radio('synth', 'tunnel', 'Tunnel', false)}${radio('synth', 'kaleido', 'Kaleido', false)}${radio('synth', 'liquid', 'Liquid', false)}${radio('synth', 'sunburst', 'Sunburst', false)}${radio('synth', 'spiral', 'Spiral', false)}</div>
+            <div class="chips chips-more" role="group" aria-label="3D patterns"><span class="chips-tag" aria-hidden="true">3D</span>${radio('synth', 'terrain', 'Terrain', false)}${radio('synth', 'cubes', 'Cubes', false)}${radio('synth', 'globe', 'Globe', false)}${radio('synth', 'warp', 'Warp', false)}</div>
           </fieldset>
           <fieldset>
             <legend>Symmetry</legend>
-            <div class="chips">${radio('sym', '4', '4', false)}${radio('sym', '6', '6', true)}${radio('sym', '8', '8', false)}${radio('sym', '12', '12', false)}</div>
+            <div class="chips">${radio('sym', 'auto', 'Auto', true)}${radio('sym', '4', '4', false)}${radio('sym', '6', '6', false)}${radio('sym', '8', '8', false)}${radio('sym', '12', '12', false)}</div>
           </fieldset>
           <fieldset>
             <legend>Trails</legend>

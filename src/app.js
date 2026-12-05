@@ -4,7 +4,8 @@
  *  - player: SoundCloud's own widget, loaded only after the first press of play.
  *  - visualizer: a canvas behind the hero that moves to the track's tempo. A cross-origin
  *    player gives no audio samples, so the motion is generated from tempo and play position.
- *  - preferences: visualizer, energy and card layout, kept in localStorage on this device.
+ *  - light show: a second canvas with ten patterns (four in 3D) and an Auto mode.
+ *  - preferences: visualizer, energy, card layout and light show, kept in localStorage on this device.
  */
 (() => {
   'use strict';
@@ -25,8 +26,8 @@
 
   // ---------- preferences ----------
   const PREFS_KEY = 'biotechnick.prefs';
-  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['lasers', 'tunnel', 'kaleido', 'liquid'], sym: ['4', '6', '8', '12'], trails: ['on', 'off'] };
-  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: 'lasers', sym: '6', trails: 'on' };
+  const PREF_VALUES = { viz: ['bars', 'scope', 'bubbles', 'off'], energy: ['chill', 'club', 'rave'], cards: ['grid', 'poster'], synth: ['auto', 'lasers', 'tunnel', 'kaleido', 'liquid', 'sunburst', 'spiral', 'terrain', 'cubes', 'globe', 'warp'], sym: ['auto', '4', '6', '8', '12'], trails: ['on', 'off'] };
+  const prefs = { viz: 'bars', energy: 'club', cards: 'grid', synth: 'auto', sym: 'auto', trails: 'on' };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     for (const k of Object.keys(PREF_VALUES)) if (PREF_VALUES[k].includes(saved[k])) prefs[k] = saved[k];
@@ -468,7 +469,157 @@
           ctx.fill();
         }
       },
+      // Bars standing on a ring, like a meter bent into a circle.
+      sunburst(c) {
+        const count = c.n * 6;
+        const r0 = Math.min(w, h) * (0.14 + 0.03 * c.k * c.level);
+        const len = Math.min(w, h) * 0.3;
+        ctx.lineWidth = Math.max(2, (r0 * 4.4) / count);
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + c.t * 0.1 * c.dir;
+          const v = 0.5 + 0.5 * Math.sin(i * (c.n / 2) * 0.52 + c.t * 2.1 * c.dir) * Math.sin(i * 0.37 + c.t * 0.9 + c.seed);
+          const r1 = r0 + len * (0.08 + v * (0.35 + 0.65 * c.k) * Math.min(1, c.level));
+          ctx.globalAlpha = 0.45 + 0.4 * v;
+          ctx.strokeStyle = tone(Math.floor((i * 4) / count) + c.seed + c.phrase);
+          ctx.beginPath();
+          ctx.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0);
+          ctx.lineTo(w / 2 + Math.cos(a) * r1, h / 2 + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+      },
+      // Arms of dots winding out of the middle.
+      spiral(c) {
+        const R = Math.hypot(w, h) * 0.5;
+        for (let arm = 0; arm < c.n; arm++) {
+          ctx.fillStyle = tone(arm + c.seed);
+          for (let i = 0; i < 26; i++) {
+            const u = (i / 26 + c.t * 0.08 * (0.5 + c.level)) % 1;
+            const a = (arm / c.n) * Math.PI * 2 + u * 5 * c.dir + c.t * 0.25 * c.dir + c.phrase;
+            ctx.globalAlpha = 0.25 + 0.6 * u;
+            ctx.beginPath();
+            ctx.arc(w / 2 + Math.cos(a) * R * u, h / 2 + Math.sin(a) * R * u, 1 + u * (4 + 7 * c.k * c.level), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      },
+      // ---- three dimensions, drawn with a perspective divide (no WebGL to download or to fail) ----
+      // A wire landscape rolling toward you, with hills that rise on the kick.
+      terrain(c) {
+        const cols = 10 + c.n * 2;
+        const rows = 16;
+        const off = c.t * 1.1 * (0.5 + c.level);
+        const frac = off % 1;
+        const amp = 0.35 + 0.6 * c.k * c.level;
+        for (let j = rows; j >= 0; j--) {
+          const z = 0.35 + (j + 1 - frac) * 0.3;
+          const world = j + Math.floor(off);
+          ctx.globalAlpha = Math.max(0, Math.min(1, 1.1 - z / 5.2));
+          ctx.strokeStyle = tone(Math.floor(world / 2) + c.seed);
+          ctx.lineWidth = Math.max(1, 2.4 / z);
+          ctx.beginPath();
+          for (let i = 0; i <= cols; i++) {
+            const x = (i / cols - 0.5) * 7;
+            const hill = (0.5 + 0.5 * Math.sin(x * 1.3 * c.dir + world * 0.9 + c.seed) * Math.cos(world * 0.45 + x * 0.6)) * Math.min(1, Math.abs(x) / 1.6) * amp;
+            const sx = w / 2 + (x / z) * w * 0.3;
+            const sy = h * 0.34 + ((0.55 - hill) / z) * h * 0.8;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+        }
+      },
+      // Wire cubes inside each other, tumbling.
+      cubes(c) {
+        const count = c.n / 2;
+        const S = Math.min(w, h) * 0.3;
+        for (let q = 0; q < count; q++) {
+          const size = ((q + 1) / count) * (0.75 + 0.25 * c.k * c.level);
+          const pts = [];
+          for (let v = 0; v < 8; v++) pts.push(spin(v & 1 ? size : -size, v & 2 ? size : -size, v & 4 ? size : -size, c.t * (0.35 + q * 0.06) * c.dir + q * 0.5 + c.phrase * 0.3, c.t * 0.23 + q * 0.3));
+          ctx.strokeStyle = tone(q + c.seed);
+          ctx.lineWidth = 1.5 + 2 * c.k;
+          ctx.globalAlpha = 0.9;
+          ctx.beginPath();
+          for (let a = 0; a < 8; a++) {
+            for (const bit of [1, 2, 4]) {
+              if (a & bit) continue;
+              const p = flat(pts[a], S);
+              const r = flat(pts[a | bit], S);
+              ctx.moveTo(p[0], p[1]);
+              ctx.lineTo(r[0], r[1]);
+            }
+          }
+          ctx.stroke();
+        }
+      },
+      // A globe of wire rings that breathes with the kick.
+      globe(c) {
+        const S = Math.min(w, h) * 0.36;
+        const rings = c.n + 1;
+        ctx.lineWidth = 1.5 + 1.5 * c.k;
+        for (let j = 1; j < rings; j++) {
+          const lat = (j / rings - 0.5) * Math.PI;
+          const swell = 1 + 0.16 * Math.sin(lat * 3 + c.t * 2 * c.dir) * (0.3 + c.k * c.level);
+          ctx.strokeStyle = tone(j + c.seed);
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          for (let i = 0; i <= 36; i++) {
+            const lon = (i / 36) * Math.PI * 2;
+            const p = flat(spin(Math.cos(lat) * Math.cos(lon) * swell, Math.sin(lat) * swell, Math.cos(lat) * Math.sin(lon) * swell, c.t * 0.4 * c.dir, 0.5 + 0.3 * Math.sin(c.t * 0.2 + c.phrase)), S);
+            if (i === 0) ctx.moveTo(p[0], p[1]);
+            else ctx.lineTo(p[0], p[1]);
+          }
+          ctx.stroke();
+        }
+      },
+      // Stars streaming past, faster and longer on the kick.
+      warp(c) {
+        const count = 40 + c.n * 10;
+        const R = Math.hypot(w, h) * 0.5;
+        const turn = c.t * 0.05 * c.dir;
+        for (let i = 0; i < count; i++) {
+          const a = i * 2.399963 + turn; // golden angle: an even scatter with no random numbers
+          const lane = 0.15 + ((i * 0.618034) % 1) * 0.85;
+          const z = 1 - ((((i * 0.754877) % 1) + c.t * 0.16 * (0.5 + c.level)) % 1);
+          const z2 = Math.min(1, z + 0.03 + 0.08 * c.k * c.level);
+          const r1 = (R * lane * 0.22) / z;
+          const r2 = (R * lane * 0.22) / z2;
+          ctx.globalAlpha = Math.min(1, 1.15 - z);
+          ctx.strokeStyle = tone(i + c.seed);
+          ctx.lineWidth = Math.min(4, 0.6 / z);
+          ctx.beginPath();
+          ctx.moveTo(w / 2 + Math.cos(a) * r2, h / 2 + Math.sin(a) * r2);
+          ctx.lineTo(w / 2 + Math.cos(a) * r1, h / 2 + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+      },
     };
+    // Turn a point about the vertical axis, then tip it; flat() puts it on the screen.
+    function spin(x, y, z, yaw, pitch) {
+      const x1 = x * Math.cos(yaw) + z * Math.sin(yaw);
+      const z1 = z * Math.cos(yaw) - x * Math.sin(yaw);
+      return [x1, y * Math.cos(pitch) - z1 * Math.sin(pitch), y * Math.sin(pitch) + z1 * Math.cos(pitch)];
+    }
+    function flat(p, scale) {
+      const d = 3.2 / (3.2 + p[2]);
+      return [w / 2 + p[0] * scale * d, h / 2 + p[1] * scale * d];
+    }
+
+    // Auto: with nothing to listen to, the show reads the track's clock. A new pattern every
+    // eight bars, in an order of the track's own, and a symmetry that climbs through each one.
+    const ORDER = Object.keys(patterns);
+    const SYMS = [4, 6, 8, 12];
+    const NAMES = { kaleido: 'Kaleido' };
+    const nowLabel = $('synth-now');
+    let shown = '';
+    function pick(beats, seed) {
+      const section = Math.floor(beats / 16);
+      const name = prefs.synth === 'auto' ? ORDER[(section * (seed % 2 ? 3 : 7) + seed * 3) % ORDER.length] : prefs.synth;
+      const n = prefs.sym === 'auto' ? SYMS[Math.floor((beats % 16) / 4)] : Number(prefs.sym);
+      const text = prefs.synth === 'auto' || prefs.sym === 'auto' ? `Auto: ${NAMES[name] || name[0].toUpperCase() + name.slice(1)} × ${n}` : '';
+      if (nowLabel && text !== shown) nowLabel.textContent = shown = text;
+      return { name, n };
+    }
 
     function frame(now) {
       raf = 0;
@@ -487,7 +638,8 @@
       ctx.fillRect(0, 0, w, h);
       // Light adds up on a dark stage; on a light one, ink does.
       ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply';
-      patterns[prefs.synth]({ t: reduceMotion.matches ? 2.4 : t, k: state.playing ? kick : kick * 0.3, level, n: Number(prefs.sym), seed, dir: seed % 2 ? 1 : -1, phrase: Math.floor(beats / 8) });
+      const { name, n } = pick(beats, seed);
+      patterns[name]({ t: reduceMotion.matches ? 2.4 : t, k: state.playing ? kick : kick * 0.3, level, n, seed, dir: seed % 2 ? 1 : -1, phrase: Math.floor(beats / 8) });
       ctx.globalAlpha = 1;
       if (!reduceMotion.matches) schedule();
     }
